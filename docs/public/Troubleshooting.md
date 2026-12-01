@@ -29,7 +29,7 @@ The Calico API server hasn't been installed
 
 ### Description
 
-Pod that are using HostNetwork can't reach usual pods after the Network Policy has been created. For instance some webhook unavailable.
+Pods using HostNetwork can't reach usual pods after the Network Policy has been created. For instance some webhook unavailable.
 
 ### Root Cause
 
