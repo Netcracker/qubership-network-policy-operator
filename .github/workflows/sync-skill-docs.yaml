@@ -2,7 +2,7 @@ name: Sync troubleshooting guide into APM skill
 
 on:
   push:
-    branches: [main]
+    branches: [test_skill-references-syn]
     paths:
       - docs/public/Troubleshooting.md
   schedule:
