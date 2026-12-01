@@ -2,7 +2,7 @@ name: Sync troubleshooting guide into APM skill
 
 on:
   push:
-    branches: [test_skill-references-syn]
+    branches: [test_skill-references-sync]
     paths:
       - docs/public/Troubleshooting.md
   schedule:
@@ -32,7 +32,7 @@ jobs:
                 "to": "agent-packages/troubleshoot-qubership-network-policy-operator/.apm/skills/troubleshoot-qubership-network-policy-operator/references/Troubleshooting.md"
               }
             ]
-          branch: main
+          branch: test_skill-references-sync
           pr-branch: chore/sync-npo-troubleshooting-guide
           title: "chore(apm): sync Network Policy Operator troubleshooting guide"
           commit-message: "chore(apm): sync Network Policy Operator troubleshooting guide"
