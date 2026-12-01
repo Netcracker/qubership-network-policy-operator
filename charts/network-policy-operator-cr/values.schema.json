@@ -146,12 +146,12 @@
                 "controlPlane": {
                     "type": "string",
                     "description": "Comma-separated list of namespace prefixes that are never restricted by NetworkPolicies.",
-                    "default": "kube-,openshift,calico,tigera,ingress-nginx"
+                    "default": "kube-,openshift,calico,tigera,ingress-nginx,gateway-system"
                 },
                 "implicitNamespaces": {
                     "type": "string",
                     "description": "Comma-separated list of namespaces that are implicitly added to the allowed namespaces.",
-                    "default": "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress"
+                    "default": "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"
                 },
                 "customPolicies": {
                     "type": "string",

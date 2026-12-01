@@ -147,8 +147,8 @@ spec:
   enabled: true
   scope: {}
   allowAnnotation: "network-policy.netcracker.com/allowed-from"
-  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx"
-  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress" 
+  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx,gateway-system"
+  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system" 
   policies:
     AllowFromNamespace: |
       apiVersion: projectcalico.org/v3
@@ -292,8 +292,8 @@ networkPolicies:
   name: "default"
   scope: {} 
   allowAnnotation: "network-policy.netcracker.com/allowed-from"
-  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx"
-  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress"
+  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx,gateway-system"
+  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"
 customPolicies:
   install: true
   spec: |

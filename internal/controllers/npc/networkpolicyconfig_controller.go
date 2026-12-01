@@ -58,8 +58,8 @@ const (
 
 var KubeAPINamespaces = []string{"kube-system", "openshift-kube-apiserver"}
 
-var ControlPlane string = "kube-,openshift,calico,tigera,ingress-nginx"
-var ImplicitNamespaces string = "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress"
+var ControlPlane string = "kube-,openshift,calico,tigera,ingress-nginx,gateway-system"
+var ImplicitNamespaces string = "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"
 var AllowAnnotation string = "network-policy.netcracker.com/allowed-from"
 var NetworkPolicyLogLabel string = "network-policy.netcracker.com/collecting-logs"
 var DefaultTier string = "automated"
