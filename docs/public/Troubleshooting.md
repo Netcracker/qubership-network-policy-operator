@@ -4,8 +4,7 @@
 - [HostNetwork Pods cannot reach other Pods](#hostnetwork-pods-cannot-reach-other-pods)
 - [DR Authentication Errors](#dr-authentication-errors)
 <!-- #GFCFilterMarkerEnd# -->
-This guide provides information on errors troubleshooting for Network Policy Operator.
-Test skill references syncing.
+This guide provides information on troubleshooting errors for the Network Policy Operator.
 
 ## Calico API Unavailability
 
