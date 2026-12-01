@@ -12,8 +12,8 @@ spec:
   enabled: true
   scope: {}
   allowAnnotation: "network-policy.netcracker.com/allowed-from"
-  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx,cert-manager,site-manager"
-  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress"
+  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx,gateway-system,cert-manager,site-manager"
+  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"
   logs:
     enabled: false
     collectingAll: true
