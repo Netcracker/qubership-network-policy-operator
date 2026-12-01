@@ -5,6 +5,7 @@
 - [DR Authentication Errors](#dr-authentication-errors)
 <!-- #GFCFilterMarkerEnd# -->
 This guide provides information on errors troubleshooting for Network Policy Operator.
+Test skill references syncing.
 
 ## Calico API Unavailability
 
