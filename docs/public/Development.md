@@ -8,6 +8,31 @@
 - Kubernetes v1.27+ or OCP4.14+ cluster
 - In case of DR, the following scheme must be configured: [DR Scheme](https://github.com/Netcracker/DRNavigator/tree/main/documentation)
 
+## Architecture overview
+
+The operator uses [controller-runtime](https://github.com/kubernetes-sigs/controller-runtime) and follows the standard kubebuilder v4 layout. Design details are in [Design.md](./Design.md).
+
+### Controllers (`internal/controllers/`)
+
+| Package | Reconciler | Watches |
+| ------- | ---------- | ------- |
+| `npc/` | `NetworkPolicyConfigReconciler` | `NetworkPolicyConfig` (cluster-scoped) — drives local policy generation across namespaces |
+| `ns/` | `NamespaceReconciler` | `Namespace` — creates/updates `ExternalNamespace` when pods/services change |
+| `cnp/` | `NetworkPolicyReconciler` | Calico `NetworkPolicy` (projectcalico.org/v1) — keeps cross-cluster (DR) policies in sync |
+| `rclc/` | `RemoteClusterConfigReconciler` | `RemoteClusterConfig` — syncs `ExternalNamespace` objects for DR |
+
+The `npc` controller is the primary orchestrator. It reads `NetworkPolicyConfig`, iterates over namespaces, and creates/updates/deletes Calico `NetworkPolicy` objects. The `ns`, `cnp`, and `rclc` controllers manage cross-cluster `NetworkPolicies`.
+
+### Custom Resources (`api/v1alpha1/`)
+
+- **`NetworkPolicyConfig`** (cluster-scoped) — `enabled`, `scope`, `policies`, annotation names, Calico tier names, logging settings.
+- **`RemoteClusterConfig`** — remote cluster API URL, auth secret reference, tunnel address annotation.
+- **`ExternalNamespace`** — remote namespace pod/service IP data used to generate egress and enrich ingress rules.
+
+### Metrics (`monitoring/`)
+
+Prometheus metrics are registered at startup via `monitoring.RegisterMetrics()` and exposed on `:8080`.
+
 ## To Deploy on the cluster
 
 **Deploy the operator to the cluster:**
