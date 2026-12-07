@@ -20,7 +20,7 @@ jobs:
           persist-credentials: false
 
       - name: Update APM packages
-        uses: netcracker/qubership-workflow-hub/actions/apm-packages-update@288a6a0d9a78e80dfdefccab1be6497a39deb746 # v2.8.0
+        uses: netcracker/qubership-workflow-hub/actions/apm-packages-update@cf536587a99a23b3614aa4db4bdbf13cf36059b6 # v2.8.3
         with:
           branch: main
           token: ${{ secrets.APM_UPDATE_TOKEN }}
