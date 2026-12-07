@@ -37,4 +37,4 @@ jobs:
           title: "chore(apm): sync Network Policy Operator troubleshooting guide"
           commit-message: "chore(apm): sync Network Policy Operator troubleshooting guide"
           auto-merge: "true"
-          token: ${{ secrets.APM_UPDATE_TOKEN }}
+          token: ${{ secrets.GITHUB_TOKEN }}
