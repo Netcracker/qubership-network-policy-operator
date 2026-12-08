@@ -4,7 +4,7 @@ go 1.26.4
 
 require (
 	github.com/onsi/ginkgo/v2 v2.34.0
-	github.com/onsi/gomega v1.42.0
+	github.com/onsi/gomega v1.44.0
 	github.com/projectcalico/api v0.0.0-20261109164636-b7f454a7c9f3
 	github.com/projectcalico/libcalico-go v1.7.3
 	github.com/prometheus/client_golang v1.25.0
