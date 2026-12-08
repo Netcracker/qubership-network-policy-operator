@@ -4,7 +4,7 @@
 - [HostNetwork Pods cannot reach other Pods](#hostnetwork-pods-cannot-reach-other-pods)
 - [DR Authentication Errors](#dr-authentication-errors)
 <!-- #GFCFilterMarkerEnd# -->
-This guide provides information on errors troubleshooting for Network Policy Operator.
+This guide provides information on troubleshooting errors for the Network Policy Operator.
 
 ## Calico API Unavailability
 
@@ -29,7 +29,7 @@ The Calico API server hasn't been installed
 
 ### Description
 
-Pod that are using HostNetwork can't reach usual pods after the Network Policy has been created. For instance some webhook unavailable.
+Pods using HostNetwork can't reach usual pods after the Network Policy has been created. For instance some webhook unavailable.
 
 ### Root Cause
 
@@ -75,7 +75,7 @@ sigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller).Start.func2
 
 ### How to Resolve
 
-The resoltion information for the DR authentication errors is specified below.
+The resolution information for the DR authentication errors is specified below.
 
 1. Check if the [DR Preparation](https://github.com/Netcracker/qubership-network-policy-operator/blob/main/docs/public/Installation.md#dr-preparation) has been fulfilled.
 2. In case of TLS authentication usage, it could be known issue. The fix is to add `-tls` suffix in the DR `RoleBinding` in Network Policy Operator namespace, for example:
