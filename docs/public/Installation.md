@@ -123,8 +123,8 @@ The operator container logs verbosity could be set by changing `--zap-log-level`
 | networkPolicies.enabled | bool | true | If true NetworkPolicies will be created |
 | networkPolicies.scope | object | {} | Namespace label where NetworkPolicies must be created, if empty all of the namespaces are included |
 | networkPolicies.allowAnnotation | string | "network-policy.netcracker.com/allowed-from" | Annotation key to identify the allowed namespaces |
-| networkPolicies.controlPlane | string | "kube-,openshift,calico,tigera,ingress-nginx" | Comma-separated list of namespaces that must not be restricted, processed as `start with` |
-| networkPolicies.implicitNamespaces | string | "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress" | Comma-separated list of namespaces that are allowed by default |
+| networkPolicies.controlPlane | string | "kube-,openshift,calico,tigera,ingress-nginx,gateway-system" | Comma-separated list of namespaces that must not be restricted, processed as `start with` |
+| networkPolicies.implicitNamespaces | string | "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system" | Comma-separated list of namespaces that are allowed by default |
 | networkPolicies.customPolicies | string | "" | Custom NetworkPolicies in raw YAML (only Calico notation) |
 | networkPolicies.logs.enabled | bool | false | If true the `Log` action will be added into NetworkPolicies |
 | networkPolicies.logs.collectingAll | bool | true | If true the all of the connections are logged, if false only denied |

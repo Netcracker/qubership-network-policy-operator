@@ -23,9 +23,9 @@ networkPolicies:
   allowAnnotation: "network-policy.netcracker.com/allowed-from"
   # List of namespaces prefixes that are not restricted by NetworkPlolicies, therefore connections to pods in that namespaces are allowed
   # `kube-` means `kube-sytem`, `kube-public` `kube-node-lease` namespace are not resticted
-  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx"
+  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx,gateway-system"
   # Coma separated list of namespaces that are implicitly added to the 'allowed' namespaces
-  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress"
+  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"
   # Custom NetworkPolicies in Calico notation
   customPolicies: ""
   logs:
