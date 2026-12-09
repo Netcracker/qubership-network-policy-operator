@@ -2,6 +2,7 @@
 # Network Policy Operator Troubleshooting Guide
 - [Calico API Unavailability](#calico-api-unavailability)
 - [HostNetwork Pods cannot reach other Pods](#hostnetwork-pods-cannot-reach-other-pods)
+- [Blocked Cross-Namespace Connectivity After Default Install](#blocked-cross-namespace-connectivity-after-default-install)
 - [DR Authentication Errors](#dr-authentication-errors)
 <!-- #GFCFilterMarkerEnd# -->
 This guide provides information on errors troubleshooting for Network Policy Operator.
@@ -40,6 +41,38 @@ The IPPool incorrect configuration
 1. Check the installation guide [configuration](https://github.com/Netcracker/qubership-network-policy-operator/blob/main/docs/public/Installation.md#overall-calico-cni-configuration). Set `ipipMode` correctly.
 2. Restart all of the calico-nodes pods one by one
 3. Restart Network Policy operator
+
+## Blocked Cross-Namespace Connectivity After Default Install
+
+### Description
+
+After installing Network Policy Operator with default values, connections between application namespaces fail. Traffic to or from system namespaces such as `gateway-system` may also be blocked.
+
+### Root Cause
+
+With an empty `scope`, Network Policy Operator applies restrictive Calico NetworkPolicies to all namespaces. Namespaces that are not covered by `controlPlane` get deny-by-default ingress. Namespaces that must reach other namespaces without per-namespace annotations must be listed in `implicitNamespaces`.
+
+If a required system namespace (for example `gateway-system`) is missing from those lists, generated NetworkPolicies break cross-namespace connectivity.
+
+### How to Resolve
+
+1. Extend `networkPolicies.controlPlane` with the missing namespace prefix so ingress to that namespace is not restricted.
+2. If the namespace must reach other namespaces by default (same pattern as `ingress-nginx`), also add it to `networkPolicies.implicitNamespaces`.
+3. Specify the **full** comma-separated list when updating values or the `NetworkPolicyConfig` CR. The operator replaces the configured string; it does not merge only the newly added prefixes.
+
+Example Helm values:
+
+```yaml
+networkPolicies:
+  controlPlane: "kube-,openshift,calico,tigera,ingress-nginx,gateway-system"
+  implicitNamespaces: "openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"
+```
+
+Example live remediation:
+
+```sh
+kubectl patch networkpolicyconfig default --type=merge -p '{"spec":{"controlPlane":"kube-,openshift,calico,tigera,ingress-nginx,gateway-system","implicitNamespaces":"openshift-monitoring,platform-monitoring,ingress-nginx,openshift-ingress,gateway-system"}}'
+```
 
 ## DR Authentication Errors
 
