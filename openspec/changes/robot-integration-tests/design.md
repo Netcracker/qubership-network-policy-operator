@@ -19,7 +19,12 @@ Constraints that shape the approach:
 - Allowed sources of `allow-from-ns` are the namespaces from the annotation plus
   `implicitNamespaces`; `namespacesRules` adds namespace-to-namespace allowances.
 - The cluster must use Calico CNI; enforcement happens at the data plane, so connectivity checks are
-  the real assertion. Calico versions 3.29+ use Tiers; `defaultTier` is created by the CR chart.
+  the real assertion. Calico versions 3.29+ use Tiers; `defaultTier` is created by the CR chart. When
+  a Tier is in use the operator names the policies `<defaultTier>.<name>`
+  (`automated.allow-within-ns`), so the suite matches the generated label and the name suffix rather
+  than the bare name.
+- With a non-empty `networkPolicies.scope` the operator processes only namespaces whose labels match
+  it; the chart copies those labels onto the test namespaces so they are always processed.
 - DR needs `RemoteClusterConfig` on both clusters and the token/TLS Secret exchange documented in
   `docs/public/Installation.md#post-installation`; the egress policies allow pod egress, so the test
   pod can still reach the API server.
@@ -36,7 +41,8 @@ Constraints that shape the approach:
 - Verify post-install behaviour, including real connectivity through Calico policies, without
   changing the installation.
 - Least privilege: the suite needs no cluster-scoped writes; its only cluster-scoped permission is
-  reading `NetworkPolicyConfig`.
+  reading `NetworkPolicyConfig`. The deploying user must be allowed to create the three test
+  namespaces (cluster-scoped), which the docs call out.
 
 **Non-Goals:**
 
@@ -47,6 +53,8 @@ Constraints that shape the approach:
   the TLS/token Secret exchange; only the presence and status of `RemoteClusterConfig` are checked.
 - Certificate/secret renewal or survival across a rolling update, and a zero-downtime check.
 - Modifying `NetworkPolicyConfig` or any other CR from the suite.
+- Running the tests from a second CR chart release in the same cluster: the operator supports
+  exactly one `NetworkPolicyConfig`, and a duplicate makes it stop reconciling (`Duplicated=False`).
 
 ## Decisions
 
@@ -62,6 +70,10 @@ The test pod needs an API token, so the test ServiceAccount sets
 `automountServiceAccountToken: true`. It runs with a read-only root filesystem and an `emptyDir` for
 the result file, and reuses `integrationTests.imagePullSecrets` so it pulls from the same registry
 as the component.
+
+The operator pod check selects pods by `app.kubernetes.io/name` and `component` in the operator
+namespace, not by `app.kubernetes.io/instance`: the operator is a separate chart release, so the CR
+release's instance label never appears on it. Every operator replica must be Ready, not just one.
 
 ### The CR chart hosts the feature
 
@@ -79,11 +91,16 @@ The chart creates three test namespaces when the tests are enabled (`integration
 names derived from the release, e.g. `<release>-npo-it-source`, overridable):
 
 - the **source** namespace, from which client pods run;
-- the **annotated target** namespace: labeled with `networkPolicies.allowAnnotation` pointing at the
-  source namespace, so the annotation-based allowance can be exercised;
+- the **annotated target** namespace: annotated with the `networkPolicies.allowAnnotation` key
+  (falling back to the operator default when the value is empty) pointing at the source namespace, so
+  the annotation-based allowance can be exercised;
 - the **plain target** namespace, without the annotation.
 
-Each namespace carries a release-scoped test label and a Role for the test ServiceAccount. The suite
+The chart copies the `networkPolicies.scope` labels onto all three, so a non-empty scope still
+processes them, and carries the release-scoped test label plus an Argo CD `sync-wave` so the
+namespaces exist before the Roles and the test Deployment inside them. The test resources live in the
+CR chart's namespace, resolved with the existing `network-policy-operator.namespace` helper
+(`namespaceOverride` or the release namespace). The suite
 then creates a labeled echo server (Deployment + Service, `hashicorp/http-echo` by default) in each
 target namespace and one-shot client pods (`alpine/curl` by default) that print the HTTP status code
 to their log; the suite reads the log (`pods/log`) and deletes the pod after each check.
@@ -97,25 +114,35 @@ Alternatives considered:
   cluster-scoped writes and its own cleanup of namespaces.
 - `pods/exec` into a long-lived client. Rejected: extra permission and image-dependent shell tools.
 
-### Applicability is derived from the installation, not assumed
+### Applicability comes from the chart values, confirmed against the CR
 
-The suite reads `NetworkPolicyConfig` and decides what applies:
+The chart passes the expected installation facts as environment variables rendered from values: the
+operator namespace, the NetworkPolicyConfig name, `enabled`, `allowAnnotation`, `controlPlane`,
+`implicitNamespaces`, whether `namespacesRules` is configured, `dr.install` with the
+RemoteClusterConfig names, and the three test namespaces. The suite compares the CR with those values
+and then decides what applies:
 
 - `enabled: false` → the generated-policy and connectivity checks are skipped with a reason (the
   product is intentionally disabled for the installation);
-- `namespacesRules` non-empty or `allowAnnotation` empty → the annotation check is skipped (the
-  operator ignores the annotation);
+- `namespacesRules` non-empty → the annotation check is skipped (the operator ignores the
+  annotation);
+- `allowAnnotation` empty → the operator falls back to its built-in default
+  `network-policy.netcracker.com/allowed-from`; the chart annotates the target namespace with that
+  default, so the check still runs;
 - the source namespace is listed in `implicitNamespaces` → the "denied" check is skipped (implicitly
   allowed traffic is expected) and the implicit-namespaces check runs;
 - a `namespacesRules` entry allows the source → the "denied" check is skipped and the rules check
   runs.
 
-No environment flags duplicate these facts; the CR is the source of truth.
+The CR stays the runtime source of truth; the env values give the suite the expected configuration to
+assert against, so it never has to infer it.
 
 ### Connectivity assertions
 
 Before probing, the suite waits until the generated Calico NetworkPolicies exist in the test
-namespaces, so it does not race the operator's reconciliation. A check is:
+namespaces, so it does not race the operator's reconciliation. The wait selects them by the
+`network-policy.netcracker.com/generated=true` label and matches the name suffix, so it works both
+with a Tier (`automated.allow-within-ns`) and without one. A check is:
 
 - allowed: the client pod log contains HTTP `200` within the timeout;
 - denied: the client pod cannot connect (non-zero curl exit, no `200`) within the timeout.
@@ -152,7 +179,7 @@ file, so the pod is Ready only after a passing run. This is the contract Infra.A
 | Value | Default | Purpose |
 | --- | --- | --- |
 | `integrationTests.install` | `false` | Render the test resources |
-| `integrationTests.image` | `ghcr.io/netcracker/network-policy-operator-integration-tests:<release>` | Test image |
+| `integrationTests.image` | `ghcr.io/netcracker/qubership-network-policy-operator-integration-tests:main` | Test image; the release replaces `main` with the release tag |
 | `integrationTests.tags` | `""` | Robot tag expression; empty runs all applicable tests |
 | `integrationTests.timeout` | `300` | Seconds before the run is stopped and reported as failed |
 | `integrationTests.resources` | small requests/limits | Test container resources |
@@ -169,10 +196,13 @@ matching entries.
 ### Image build and release
 
 `integration-tests/` holds the Dockerfile, Robot suites and fixtures. The image is added as a
-component in `.qubership/docker-build-config.cfg`, so the GitHub `push.yml` workflow builds and
-publishes it to `ghcr.io/netcracker`, and its tag is pinned in
+component in `.qubership/docker-build-config.cfg` **and** in the `multiplatform_build` matrix of
+`.github/workflows/push.yml` — the workflow carries its own hardcoded matrix, and the cfg file alone
+only feeds the release workflow. Its tag is pinned in
 `.qubership/helm-charts-release-config.yaml` (CR chart entry) so it ships with the component. The
-GitLab delivery wrapper picks the charts up from the transfer image; no change is expected there.
+GitLab delivery wrapper picks the charts up from the transfer image; the test image is a separate
+ghcr image, so confirm whether NC clusters can pull it or it must also be promoted through
+`manifest/description.yaml`.
 
 ## Risks / Trade-offs
 
@@ -188,9 +218,19 @@ GitLab delivery wrapper picks the charts up from the transfer image; no change i
   exercises denied and allowed paths.
 - [The cluster is not Calico] → The NPO installation requires Calico; connectivity checks fail
   visibly rather than skipping.
-- [Two releases in one cluster] → Namespace names are release-derived and the test label includes
-  the release name, so installations do not collide.
+- [A second CR chart release in the same cluster] → Not supported: the operator allows exactly one
+  `NetworkPolicyConfig` and stops reconciling when it sees a duplicate, so the suite is a
+  single-installation feature per cluster.
 - [The test pod keeps running after the run] → Small resource requests; off by default.
+- [A failed run leaves the test Deployment not Ready] → Deployers that wait for rollout (Argo CD
+  health, Application Deployer, `helm --wait`) report that as a failed deployment; it is the intended
+  signal, not a hook failure.
+- [DR mirrors the suite's fixtures] → With `dr.install: true` the operator reconciles the test
+  namespaces like any other, creating `ExternalNamespace` objects and policies on the remote cluster;
+  they follow the namespaces and are removed with the release.
+- [The deployer needs cluster-scoped namespace creation] → Enabling the tests creates three
+  Namespaces, so a restricted-rights deploy user must be granted that or leave
+  `integrationTests.install: false`; the docs state it.
 - [The base image changes its entrypoint or result format] → Pin an exact base image version and
   update it on purpose.
 

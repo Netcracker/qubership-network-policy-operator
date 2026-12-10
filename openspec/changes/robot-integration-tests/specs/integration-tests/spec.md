@@ -4,6 +4,7 @@
 
 Lets anyone who deploys NPO with its Helm charts run an in-cluster test suite that verifies the
 installation and read the result from the test pod, without access to the out-of-cluster e2e setups.
+Enabling the tests requires the deploying user to be allowed to create the three test namespaces.
 
 ## ADDED Requirements
 
@@ -120,30 +121,35 @@ reading `netcracker.com` `networkpolicyconfigs`.
 - **THEN** it creates no cluster-scoped resource and modifies no NetworkPolicyConfig,
   RemoteClusterConfig or NetworkPolicy
 
-### Requirement: Operator pod is verified
+### Requirement: Operator pods are verified
 
-The suite SHALL verify that the operator pod is Running and Ready.
+The suite SHALL verify that every operator pod of the installation is Running and Ready.
 
 #### Scenario: Operator healthy
 
-- **WHEN** the operator pod is Running and Ready
+- **WHEN** all operator pods are Running and Ready
 - **THEN** the pod check passes
 
 #### Scenario: Operator not ready
 
-- **WHEN** the operator pod is not Running or not Ready within the run time limit
+- **WHEN** an operator pod is not Running or not Ready within the run time limit
 - **THEN** the pod check fails and names the pod
+
+#### Scenario: Multiple replicas
+
+- **WHEN** the operator runs with more than one replica
+- **THEN** every replica must be Running and Ready for the check to pass
 
 ### Requirement: NetworkPolicyConfig is verified
 
 The suite SHALL verify that a NetworkPolicyConfig with the configured name exists, carries the
-configured `enabled`, `allowAnnotation`, `controlPlane` and `implicitNamespaces`, and reports the
-`DefaultApplied` condition.
+`enabled`, `allowAnnotation`, `controlPlane` and `implicitNamespaces` values the chart passed to the
+suite, and reports the `DefaultApplied` condition.
 
 #### Scenario: Configuration applied
 
 - **WHEN** the suite reads the NetworkPolicyConfig named in the chart values
-- **THEN** the resource exists and its spec matches the configured values
+- **THEN** the resource exists and its spec matches the values passed in the chart environment
 - **AND** the `DefaultApplied` condition is `True` within the run time limit
 
 #### Scenario: Network policies disabled
@@ -160,8 +166,21 @@ Calico NetworkPolicies.
 #### Scenario: Policies generated
 
 - **WHEN** the operator has reconciled a test namespace
-- **THEN** the `allow-within-ns`, `allow-from-ns` and `default-deny` NetworkPolicies exist in it
+- **THEN** the within-namespace, allowed-from and default-deny NetworkPolicies exist in it (with the
+  Tier prefix when one is used)
 - **AND** they carry the generated-policy label
+
+#### Scenario: Default Tier in use
+
+- **WHEN** the installation uses a `defaultTier`
+- **THEN** the suite finds the policies by their generated label and the name suffix
+  (`<defaultTier>.allow-within-ns`), so the check passes with or without a Tier
+
+#### Scenario: Scope configured
+
+- **WHEN** `networkPolicies.scope` is not empty
+- **THEN** the test namespaces carry the same labels, the operator processes them, and the
+  generated-policy checks run
 
 ### Requirement: Within-namespace connectivity is allowed
 
@@ -209,8 +228,14 @@ suite SHALL verify that an annotated target namespace accepts traffic from the s
 
 #### Scenario: Annotation not applicable
 
-- **WHEN** `namespacesRules` is not empty, or `allowAnnotation` is empty
+- **WHEN** `namespacesRules` is not empty
 - **THEN** the annotation check does not run and the log states the reason
+
+#### Scenario: Annotation value is empty
+
+- **WHEN** `allowAnnotation` is empty
+- **THEN** the operator's built-in default `network-policy.netcracker.com/allowed-from` applies, the
+  chart annotates the target namespace with it, and the check runs
 
 ### Requirement: implicitNamespaces is honoured
 
@@ -247,13 +272,13 @@ SHALL verify that the traffic is allowed.
 ### Requirement: DR configuration is verified when installed
 
 When `dr.install` is `true`, the suite SHALL verify that the RemoteClusterConfig exists and reports
-the cluster couple. Cross-cluster connectivity is out of scope.
+the `Coupled` condition. Cross-cluster connectivity is out of scope.
 
 #### Scenario: DR installed
 
 - **WHEN** `dr.install` is `true`
 - **THEN** the configured RemoteClusterConfig exists in the operator namespace
-- **AND** its status reports the cluster couple
+- **AND** its `Coupled` condition is `True` within the run time limit
 
 #### Scenario: DR not installed
 
