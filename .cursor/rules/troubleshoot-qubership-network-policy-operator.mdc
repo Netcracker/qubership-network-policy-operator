@@ -1,6 +1,6 @@
 ---
 description: Diagnostic playbook for Qubership Network Policy Operator deployment and runtime failures.
-globs: "**/*"
+globs: **/*
 ---
 
 # Troubleshoot Qubership Network Policy Operator
