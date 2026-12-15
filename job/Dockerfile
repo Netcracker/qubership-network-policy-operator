@@ -1,4 +1,4 @@
-FROM ghcr.io/netcracker/qubership-docker-kubectl:0.0.12@sha256:a6c448cde49716a4376dfe77b304271a1ea4d82d8396e4b36ce6138bd4b248ac
+FROM ghcr.io/netcracker/qubership-docker-kubectl:0.0.13@sha256:d0f4865e0313da06c89517b0e47f6e1c24aa6c183818c1cc669aa64d41e76bad
 
 LABEL maintainer=""
 
