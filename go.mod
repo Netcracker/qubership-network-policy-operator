@@ -3,7 +3,7 @@ module github.com/Netcracker/qubership-network-policy-operator
 go 1.26.7
 
 require (
-	github.com/onsi/ginkgo/v2 v2.36.0
+	github.com/onsi/ginkgo/v2 v2.37.0
 	github.com/onsi/gomega v1.45.0
 	github.com/projectcalico/api v0.0.0-20261109164636-b7f454a7c9f3
 	github.com/projectcalico/libcalico-go v1.7.3
