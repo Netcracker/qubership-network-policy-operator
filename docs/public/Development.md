@@ -1,7 +1,7 @@
 # Development
 
 ## Prerequisites
-- go version v1.22.0+
+- go version v1.26.7+
 - docker version 17.03+
 - kubectl version v1.11.3+
 - Calico CNI with API server version v3.28.1+
